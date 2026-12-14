@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#127e6b">
+  <meta name="description" content="움직이는 기저와 격자로 이해하는 2×2 행렬 곱셈, SVD, 대각화 실험실">
+  <title>basis — 움직이는 선형대수</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23127e6b'/%3E%3Cpath d='M18 14v36h30M18 50l28-27M18 50l-4-22' fill='none' stroke='white' stroke-width='4'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="learning.css">
+  <script src="math.js" defer></script>
+  <script src="lesson-math.js" defer></script>
+  <script src="factor-journey.js" defer></script>
+  <script src="basis-view.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="./index.html" aria-label="basis 홈"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9"/><path d="M10 8v20h18M10 28l17-15M10 28L7 16"/></svg><span>basis<span class="brand-dot">.</span></span></a>
+    <span class="header-caption">LINEAR ALGEBRA, IN MOTION</span>
+    <button class="text-button" id="help-open"><span aria-hidden="true">ⓘ</span> 사용 가이드</button>
+  </header>
+
+  <main>
+    <section class="intro">
+      <div><div class="eyebrow">2 × 2 MATRIX EXPLORER</div><h1>같은 행렬을, <span>다른 기저로 바라보다.</span></h1><p>표준기저 · singular vector · eigenvector. 좌표가 달라져도 같은 x는 같은 Ax로 갑니다.</p></div>
+      <div class="intro-note"><svg class="mini-axis" viewBox="0 0 48 48" aria-hidden="true"><path d="M12 10v28h27M12 38l24-24M29 14h7v7"/></svg><span>직접 바꾸고,<br><strong>움직임으로 이해하세요.</strong></span></div>
+    </section>
+
+    <nav class="mode-tabs" aria-label="연산 모드">
+      <button class="mode-tab active" data-mode="multiply" aria-pressed="true"><span class="tab-symbol">AB</span> 표준기저 <span class="tab-en">기본 곱셈</span></button>
+      <button class="mode-tab" data-mode="svd" aria-pressed="false"><span class="tab-symbol">Σ</span> Singular vector 기저 <span class="tab-en">SVD</span></button>
+      <button class="mode-tab" data-mode="eigen" aria-pressed="false"><span class="tab-symbol">λ</span> Eigenvector 기저 <span class="tab-en">대각화</span></button>
+    </nav>
+
+    <div class="workspace">
+      <section class="visual-column" aria-label="행렬 시각화">
+        <div id="view-switcher" class="view-switcher" hidden>
+          <div class="view-buttons" aria-label="설명 방식"><button data-view="learn" aria-pressed="true">기저로 이해하기</button><button data-view="operations" aria-pressed="false">연산 재생</button></div>
+          <button id="comparison-example" class="example-button">차이가 잘 보이는 예제</button>
+        </div>
+        <section id="lesson-panel" class="lesson-panel" aria-label="분해 이해 모드" hidden>
+          <div class="lesson-heading"><div><span class="eyebrow">ONE TRANSFORMATION, DIFFERENT BASES</span><h2 id="lesson-rule-title"></h2></div><div class="lesson-source"><span id="lesson-source-name">행렬 A</span><span id="lesson-source-matrix"></span></div></div>
+          <p class="lesson-rule" id="lesson-rule"></p>
+          <div class="basis-core-message" id="lesson-core-message">같은 변환, 같은 x, 같은 Ax. <strong>달라지는 것은 기저와 좌표 표현입니다.</strong></div>
+          <div id="lesson-unavailable" class="lesson-notice" hidden><p id="lesson-unavailable-text"></p><button id="lesson-use-svd">이 행렬을 SVD로 보기</button></div>
+          <div class="basis-tools"><div class="lesson-sample" id="lesson-sample"><span>실제 벡터 x</span><label>x₁ <input id="lesson-x" type="number" min="-5" max="5" step="any" value="1" aria-label="입력 벡터 x의 첫째 성분"></label><label>x₂ <input id="lesson-y" type="number" min="-5" max="5" step="any" value="1" aria-label="입력 벡터 x의 둘째 성분"></label></div>
+          <p id="lesson-vector-error" class="input-error" role="alert" hidden>벡터의 두 성분에 −5에서 5 사이의 숫자를 입력해 주세요. 마지막 유효한 벡터를 표시합니다.</p>
+          <div class="lesson-controls" id="lesson-controls"><div class="lesson-slider-label"><label for="lesson-slider">기저 정렬 → 축별 배율 → 원래 공간</label><output id="lesson-progress-label" for="lesson-slider"></output></div><div class="lesson-slider-row"><button id="lesson-restart" class="icon-button" aria-label="분해 과정 처음으로">↺</button><button id="lesson-play" class="play-button">전체 과정 재생</button><input id="lesson-slider" type="range" min="0" max="100" step="0.1" value="0" aria-label="분해 과정 진행률"></div></div></div>
+          <div id="lesson-eigen-picker" class="eigen-picker"><span>x를 고유벡터로 놓기</span><div id="lesson-eigen-buttons"></div><p id="lesson-eigen-pick-note"></p></div>
+          <div id="lesson-visuals">
+          <section id="factor-journey" class="factor-journey" aria-label="기저를 따라가는 세 단계 변환" hidden>
+            <div class="journey-stages" id="journey-stages" aria-label="단계 선택"></div>
+            <div class="journey-story"><div><span id="journey-stage-number" class="eyebrow"></span><h3 id="journey-title"></h3></div><span id="journey-space" class="journey-space"></span></div>
+            <p id="journey-description"></p>
+            <svg id="journey-plane" role="img" aria-label="기저 정렬, 축별 팽창과 축소, 원래 공간으로 돌아오는 변환"></svg>
+            <div class="journey-legend"><span><i class="lesson-swatch first"></i>첫째 방향</span><span><i class="lesson-swatch second"></i>둘째 방향</span><span><i class="lesson-swatch physical"></i>움직이는 벡터 z</span><span><i class="lesson-swatch dashed"></i>원래 x · 최종 Ax</span></div>
+            <div class="journey-readout"><span id="journey-vector-formula"></span><strong id="journey-vector-value"></strong></div>
+            <div id="journey-channels" class="journey-channels"></div>
+            <p id="journey-note" class="journey-note"></p>
+          </section>
+          <details id="lesson-coordinate-details" class="coordinate-details" open><summary>같은 x와 Ax를 각 기저의 좌표로 비교하기</summary>
+          <div class="lesson-plots">
+            <div class="lesson-plot"><div class="lesson-plot-heading"><h3>같은 입력 x</h3><span id="lesson-input-basis"></span></div><div class="lesson-coordinates"><span>이 기저로 읽은 좌표 c</span><output id="lesson-input-coordinates"></output></div><svg id="lesson-input-plane" class="lesson-plane" role="img" aria-label="입력 공간의 기저와 벡터"></svg><p id="lesson-input-sum" class="basis-sum"></p></div>
+            <div class="lesson-plot"><div class="lesson-plot-heading"><h3>같은 출력 Ax</h3><span id="lesson-output-basis"></span></div><div class="lesson-coordinates"><span>이 기저로 읽은 좌표 d</span><output id="lesson-output-coordinates"></output></div><svg id="lesson-output-plane" class="lesson-plane" role="img" aria-label="출력 공간의 기저와 벡터"></svg><p id="lesson-output-sum" class="basis-sum"></p></div>
+          </div>
+          <div class="lesson-overlay-options"><label><input type="checkbox" id="lesson-show-eigen"> Eigenvectors 비교</label><label><input type="checkbox" id="lesson-show-singular"> Singular vectors 비교</label></div>
+          <p class="overlay-note" id="lesson-overlay-note" hidden></p>
+          <div class="lesson-legend" id="lesson-legend"></div>
+          <div class="lesson-finding" id="lesson-finding"></div>
+          <p class="lesson-notice" id="lesson-orientation-note" hidden>U에는 반사가 포함되어 마지막 단계가 회전과 뒤집기로 표현됩니다. 아래 좌표 비교에서는 완성된 U 기저를 사용합니다.</p>
+          <div class="coordinate-equation"><div class="coordinate-equation-heading"><h3 id="lesson-map-label">이 기저에서의 행렬 곱</h3><span id="lesson-map-formula"></span></div><div class="coordinate-equation-values"><div><span>행렬의 표현</span><div id="lesson-map-matrix"></div></div><b>×</b><div><span>입력 좌표 c</span><div id="lesson-equation-input"></div></div><b>=</b><div><span>출력 좌표 d</span><div id="lesson-equation-output"></div></div></div><p id="lesson-map-note"></p></div>
+          <div class="basis-mappings" id="lesson-mappings"></div>
+          <details class="basis-factor-details"><summary>이 관점에서 분해식을 읽으면</summary><div id="lesson-formula"></div></details>
+          </details>
+          </div>
+        </section>
+        <div class="plot-card" id="operation-plot">
+          <div class="plot-header"><div><h2>좌표 공간 <span class="dimension">ℝ²</span></h2><p id="plot-caption">기저벡터의 끝점을 끌어 행렬을 바꿔보세요.</p></div><span class="stage-badge" id="stage-badge"></span></div>
+          <div class="canvas-wrap" id="canvas-wrap"><canvas id="plane" tabindex="0" aria-label="원래 격자와 변환된 격자. 행렬 입력으로도 기저벡터를 변경할 수 있습니다."></canvas>
+            <div class="plot-legend"><span><i class="legend-line original"></i>원래 공간</span><span><i class="legend-line current"></i>현재 변환</span><span><i class="vector-dot e1"></i>첫째 기저</span><span><i class="vector-dot e2"></i>둘째 기저</span></div>
+            <div class="plot-tools"><button id="zoom-in" aria-label="확대" title="확대">+</button><button id="zoom-out" aria-label="축소" title="축소">−</button><span></span><button id="fit-view" aria-label="전체 변환 보기" title="전체 변환 보기">⛶</button><button id="reset-view" aria-label="화면 위치 초기화" title="화면 위치 초기화">⌖</button></div>
+            <div class="canvas-hint">드래그로 이동 · 스크롤로 확대</div>
+          </div>
+          <div class="view-options"><label><input type="checkbox" id="show-original" checked> 원래 격자</label><label><input type="checkbox" id="show-history" checked> 이전 단계 겹치기</label><label><input type="checkbox" id="show-circle" checked> 단위원</label><label><input type="checkbox" id="show-vector"> 벡터 v</label><label id="eigen-option"><input type="checkbox" id="show-eigen"> Eigenvectors</label><label><input type="checkbox" id="show-singular"> Singular vectors</label></div>
+          <p class="overlay-note" id="overlay-note" hidden></p>
+        </div>
+
+        <section class="playback-card" id="operation-playback" aria-label="변환 재생">
+          <div class="playback-top"><div><span class="eyebrow">TRANSFORMATION TIMELINE</span><h2 id="timeline-title">기저가 움직이는 순간</h2></div><select id="speed" aria-label="재생 속도"><option value="0.5">0.5× 속도</option><option value="1" selected>1× 속도</option><option value="2">2× 속도</option></select></div>
+          <div id="timeline-stages" class="timeline-stages"></div>
+          <div class="transport"><button id="restart" class="icon-button" aria-label="처음으로" title="처음으로">↺</button><button id="play" class="play-button" aria-label="재생"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3l11 7-11 7z"/></svg><span>재생</span></button><input id="progress" type="range" min="0" max="1000" step="1" value="1000" aria-label="변환 진행률"><output id="progress-label" for="progress">100%</output><button id="next-step" class="icon-button" aria-label="다음 단계 끝으로" title="다음 단계 끝으로">⏭</button></div>
+          <div class="step-story"><span class="story-icon" aria-hidden="true">✧</span><p id="step-description"></p></div>
+        </section>
+      </section>
+
+      <aside class="control-column" aria-label="행렬과 연산 설정">
+        <section class="control-card matrix-panel"><div class="section-heading"><h2>변환 만들기</h2><span class="small-label">2 × 2</span></div><label class="preset-label" for="preset">예제로 시작하기</label><select id="preset"><option value="custom">직접 입력</option><option value="shear" selected>기울이기 + 늘이기</option><option value="comparison">대각화와 SVD 비교</option><option value="rotation">45° 회전</option><option value="stretch">가로로 2배 늘이기</option><option value="reflection">y축에 대칭</option><option value="projection">x축으로 투영</option><option value="symmetric">대칭행렬 · 대각화</option><option value="defective">대각화 불가 · 전단행렬</option><option value="zero">영행렬</option></select>
+          <div class="formula-heading"><span id="operation-label">적용할 행렬</span><span id="order-hint">위에서 아래로 적용</span></div>
+          <div id="matrix-editors"></div><button class="add-button" id="add-matrix"><span aria-hidden="true">＋</span> 행렬 추가</button>
+          <p class="input-error" id="input-error" role="alert" hidden></p>
+          <div class="equation-box"><span class="eyebrow">COMPOSITION</span><div id="composition" class="composition"></div><p id="composition-note">오른쪽 행렬부터 벡터에 적용됩니다.</p></div>
+        </section>
+
+        <section class="control-card readout-card" id="space-readout"><div class="section-heading"><h2>지금의 공간</h2><span id="current-phase" class="small-label">최종 결과</span></div><div class="basis-readout"><div><span class="basis-name e1-text">e₁의 도착점</span><strong id="basis-one"></strong></div><div><span class="basis-name e2-text">e₂의 도착점</span><strong id="basis-two"></strong></div></div><div class="det-readout"><span>면적 배율 <span class="muted">|det|</span></span><strong id="area-value"></strong></div><p id="det-description" class="readout-note"></p><div id="vector-readout" class="vector-readout" hidden><span>v = <strong id="vector-source"></strong></span><span>현재 Mv = <strong id="vector-result"></strong></span></div></section>
+        <section class="control-card lesson-comparison" id="lesson-comparison" hidden><h2>두 분해는 무엇이 다를까요?</h2><dl><div><dt>대각화</dt><dd>입력·출력에 같은 기저 P<br>축끼리 직각일 필요는 없음<br>독립적인 실수 고유벡터 2개가 필요</dd></div><div><dt>SVD</dt><dd>입력에는 V, 출력에는 U<br>양쪽에서 각각 직교 단위기저<br>모든 실수 2×2 행렬에서 가능</dd></div></dl><p>둘 다 기저를 잘 골라, 성분이 서로 섞이지 않고 배율만 바뀌게 합니다.</p></section>
+
+        <section class="insight-card"><span class="eyebrow" id="insight-label">READ THE MATRIX</span><h3 id="insight-title">행렬의 열은 기저의 도착점이에요.</h3><p id="insight-body">첫째 열은 e₁이, 둘째 열은 e₂가 도착하는 곳입니다. 두 벡터가 움직이면 그 사이의 모든 점도 함께 움직입니다.</p><div class="basis-equation" id="insight-equation">Av = x · Ae₁ + y · Ae₂</div></section>
+      </aside>
+    </div>
+
+    <section class="decomposition-section" id="decomposition-section" hidden><div class="section-heading"><div><span class="eyebrow">BEHIND THE TRANSFORMATION</span><h2 id="decomposition-title">하나의 변환, 세 번의 움직임</h2></div><span class="small-label">각 단계를 눌러 이동하세요</span></div><div class="decomposition-factors" id="decomposition-factors"></div><p id="decomposition-note"></p></section>
+    <footer><span><strong>basis.</strong> 숫자에서 공간으로.</span><span>열벡터 기준 · 오른쪽 행렬부터 적용 · 중간 프레임은 연속 보간</span></footer>
+  </main>
+
+  <dialog id="help-dialog"><form method="dialog">
+    <button class="dialog-close" aria-label="가이드 닫기">×</button><div class="eyebrow">A LITTLE GUIDE</div>
+    <h2>같은 변환을, 다른 기저로 읽기</h2>
+    <p>행렬의 표현은 입력과 출력에 어떤 기저를 쓰느냐에 따라 달라집니다. 기저를 바꾸어도 실제 입력 x와 출력 Ax는 같습니다.</p>
+    <ul>
+      <li><strong>표준기저</strong> — 입력과 출력을 e₁, e₂로 읽으면 원래 행렬 A입니다. 두 열은 Ae₁과 Ae₂의 좌표입니다.</li>
+      <li><strong>SVD</strong> — 입력은 singular vectors V, 출력은 singular vectors U로 읽으면 UᵀAV = Σ입니다. 두 성분이 섞이지 않고 각각 특이값만큼 바뀝니다.</li>
+      <li><strong>대각화</strong> — 입력과 출력에 같은 eigenvectors P를 쓰면 P⁻¹AP = D입니다. 두 독립적인 실수 고유벡터가 없는 경우에는 설명을 표시합니다.</li>
+      <li><strong>x를 고유벡터로</strong> — 표준기저 화면에서 x = p₁ 또는 x = p₂를 누르세요. Ax = λx가 되어 같은 직선 위에서 배율만 바뀝니다. 실수 고유벡터가 하나면 하나만 선택할 수 있습니다.</li>
+      <li><strong>전체 과정 재생</strong> — SVD는 Vᵀ → Σ → U, 대각화는 P⁻¹ → D → P를 따라갑니다. 고른 기저가 가로·세로축이 되고, 축별로 늘거나 줄어든 뒤 원래 공간으로 돌아옵니다. 슬라이더와 단계 버튼으로 멈춰 볼 수 있고 Space로 재생·정지합니다.</li>
+      <li><strong>좌표 비교 펼치기</strong> — 같은 x와 Ax를 각 기저로 읽은 좌표와 숫자 행렬 곱을 함께 볼 수 있습니다. 이 비교의 실제 벡터는 고정되고 위 애니메이션의 z는 단계별 좌표를 표시합니다.</li>
+      <li><strong>추가 표시</strong> — Eigenvectors는 최종 행렬의 고유방향입니다. Singular vectors는 입력 vᵢ와 출력 uᵢ를 각각 길이 1로 표시합니다.</li>
+      <li><strong>행렬 입력과 연속 곱셈</strong> — 원소는 −20부터 20까지, 최대 6개 행렬을 연결합니다. A, B, C 순서로 적용하면 결과는 CBA이며 세 기저에서 같은 합성결과를 비교합니다.</li>
+      <li><strong>연산 재생</strong> — 이 보기에서는 실제 격자 변형과 분해 인수의 곱셈을 재생합니다. 원래 격자·이전 단계·단위원을 겹쳐 볼 수 있고, 표준기저 모드에서 행렬이 하나면 기저 끝점을 끌어 수정할 수 있습니다.</li>
+    </ul>
+    <p class="dialog-note">대각행렬의 배율은 가로·세로 각 좌표축 방향에 적용됩니다. 고유기저 P가 직각이 아니면 기저 정렬과 복원에 기울임도 포함됩니다. U에 반사가 있거나 고유값이 음수면 뒤집기를 표현하는 중간 프레임에서 격자가 납작해질 수 있습니다.</p>
+    <button class="primary-button">시작하기</button>
+  </form></dialog>
+</body>
+</html>

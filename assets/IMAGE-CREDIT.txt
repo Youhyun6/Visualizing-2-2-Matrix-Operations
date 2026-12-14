@@ -1,0 +1,4 @@
+camera.png: Lav Varshney, CC0 (no copyright restrictions).
+Source: https://github.com/scikit-image/scikit-image/blob/v0.19.3/skimage/data/camera.png
+License information: https://scikit-image.org/docs/stable/api/skimage.data.html#skimage.data.camera
+lab/default-image.js contains a 48 x 48 grayscale resampling of this photo.
